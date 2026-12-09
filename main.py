@@ -7,7 +7,6 @@ Dev-only fallback: if /input holds no .in file, read stdin and print to stdout.
 """
 import os
 import sys
-from collections import deque
 
 WALL = 35  # ord('#')
 
@@ -32,45 +31,108 @@ def solve(data):
             i += 1
         s = grid.find(b'S')
         e = grid.find(b'E')
-        dist = [-1] * (w * h)
-        dist[s] = 0
-        dq = deque((s,))
-        ans = -1
-        pop = dq.popleft
-        append = dq.append
+        if s < 0 or e < 0:
+            out.append('-1')
+            continue
+        # Bidirectional BFS: two frontiers (S-side, E-side) expand one
+        # level per turn, alternating, each on a plain list used as a
+        # queue with a head index (faster than collections.deque here).
+        # A whole level is scanned and the smallest meeting distance
+        # wins; the first level that meets is optimal, because both
+        # frontiers expand strictly in order of distance from source.
+        ds = [-1] * (w * h)
+        de = [-1] * (w * h)
+        ds[s] = 0
+        de[e] = 0
+        qs = [s]
+        qe = [e]
+        hs = 0
+        he = 0
         g = grid
-        d = dist
-        while dq:
-            u = pop()
-            du = d[u] + 1
-            v = u - 1
-            if g[v] != WALL and d[v] < 0:
-                if v == e:
-                    ans = du
-                    break
-                d[v] = du
-                append(v)
-            v = u + 1
-            if g[v] != WALL and d[v] < 0:
-                if v == e:
-                    ans = du
-                    break
-                d[v] = du
-                append(v)
-            v = u - w
-            if g[v] != WALL and d[v] < 0:
-                if v == e:
-                    ans = du
-                    break
-                d[v] = du
-                append(v)
-            v = u + w
-            if g[v] != WALL and d[v] < 0:
-                if v == e:
-                    ans = du
-                    break
-                d[v] = du
-                append(v)
+        ans = -1
+        while hs < len(qs) and he < len(qe):
+            best = -1
+            end = len(qs)
+            while hs < end:
+                u = qs[hs]
+                hs += 1
+                du = ds[u] + 1
+                v = u - 1
+                if g[v] != WALL and ds[v] < 0:
+                    if de[v] >= 0:
+                        if best < 0 or du + de[v] < best:
+                            best = du + de[v]
+                    else:
+                        ds[v] = du
+                        qs.append(v)
+                v = u + 1
+                if g[v] != WALL and ds[v] < 0:
+                    if de[v] >= 0:
+                        if best < 0 or du + de[v] < best:
+                            best = du + de[v]
+                    else:
+                        ds[v] = du
+                        qs.append(v)
+                v = u - w
+                if g[v] != WALL and ds[v] < 0:
+                    if de[v] >= 0:
+                        if best < 0 or du + de[v] < best:
+                            best = du + de[v]
+                    else:
+                        ds[v] = du
+                        qs.append(v)
+                v = u + w
+                if g[v] != WALL and ds[v] < 0:
+                    if de[v] >= 0:
+                        if best < 0 or du + de[v] < best:
+                            best = du + de[v]
+                    else:
+                        ds[v] = du
+                        qs.append(v)
+            if best >= 0:
+                ans = best
+                break
+            best = -1
+            end = len(qe)
+            while he < end:
+                u = qe[he]
+                he += 1
+                du = de[u] + 1
+                v = u - 1
+                if g[v] != WALL and de[v] < 0:
+                    if ds[v] >= 0:
+                        if best < 0 or du + ds[v] < best:
+                            best = du + ds[v]
+                    else:
+                        de[v] = du
+                        qe.append(v)
+                v = u + 1
+                if g[v] != WALL and de[v] < 0:
+                    if ds[v] >= 0:
+                        if best < 0 or du + ds[v] < best:
+                            best = du + ds[v]
+                    else:
+                        de[v] = du
+                        qe.append(v)
+                v = u - w
+                if g[v] != WALL and de[v] < 0:
+                    if ds[v] >= 0:
+                        if best < 0 or du + ds[v] < best:
+                            best = du + ds[v]
+                    else:
+                        de[v] = du
+                        qe.append(v)
+                v = u + w
+                if g[v] != WALL and de[v] < 0:
+                    if ds[v] >= 0:
+                        if best < 0 or du + ds[v] < best:
+                            best = du + ds[v]
+                    else:
+                        de[v] = du
+                        qe.append(v)
+            if best >= 0:
+                ans = best
+                break
         out.append(str(ans))
     return ('\n'.join(out) + '\n').encode()
 
